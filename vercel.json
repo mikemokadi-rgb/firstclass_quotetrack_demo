@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "/firstclass_quotetrack_demo.html" }
+  ]
+}

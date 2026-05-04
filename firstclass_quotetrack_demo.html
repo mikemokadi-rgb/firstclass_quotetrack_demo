@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Firstclass Logistics — QuoteTrack Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--navy:#0D1B2E;--steel:#16273D;--mid:#1F3554;--accent:#E8A020;--red:#D94040;--green:#2ECC71;--blue:#3498DB;--mist:#8BA5C4;--chalk:#F0F4F8;--border:rgba(139,165,196,0.15)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--navy);color:var(--chalk);font-family:'Barlow',sans-serif;font-size:13px;overflow-x:hidden}
+.header{background:var(--steel);border-bottom:2px solid var(--accent);padding:0 24px;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.logo-area{display:flex;align-items:center;gap:14px}
+.logo-box{width:42px;height:42px;background:white;border-radius:4px;display:flex;align-items:center;justify-content:center;padding:3px}
+.brand-text h1{font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:800;letter-spacing:.06em;color:white;text-transform:uppercase}
+.brand-text p{font-size:10px;color:var(--mist);letter-spacing:.12em;text-transform:uppercase}
+.header-right{display:flex;align-items:center;gap:20px}
+.demo-badge{background:rgba(232,160,32,.15);border:1px solid rgba(232,160,32,.4);color:var(--accent);font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;padding:4px 10px;border-radius:3px}
+.live-dot{width:8px;height:8px;background:var(--green);border-radius:50%;animation:pulse 2s infinite;display:inline-block;margin-right:6px}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.header-date{font-size:11px;color:var(--mist)}
+.nav{background:var(--mid);border-bottom:1px solid var(--border);padding:0 24px;display:flex}
+.nav-tab{padding:10px 18px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mist);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
+.nav-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.nav-tab:hover{color:var(--chalk)}
+.view{display:none;padding:20px 24px}
+.view.active{display:block}
+.kpi-row{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:20px}
+.kpi-card{background:var(--steel);border:1px solid var(--border);padding:16px 18px;border-radius:4px}
+.kpi-card .label{font-size:9px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--mist);margin-bottom:6px}
+.kpi-card .value{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:700;color:white;line-height:1}
+.kpi-card .sub{font-size:10px;color:var(--mist);margin-top:4px}
+.kpi-card .value.green{color:var(--green)}.kpi-card .value.amber{color:var(--accent)}.kpi-card .value.red{color:var(--red)}.kpi-card .value.blue{color:var(--blue)}
+.kanban-filters{display:flex;gap:10px;margin-bottom:16px;align-items:center;flex-wrap:wrap}
+.filter-select{background:var(--mid);border:1px solid var(--border);color:var(--chalk);padding:6px 10px;font-family:'Barlow',sans-serif;font-size:11px;border-radius:3px;outline:none}
+.filter-label{font-size:10px;color:var(--mist);letter-spacing:.1em;text-transform:uppercase}
+.kanban-board{display:grid;grid-template-columns:repeat(6,minmax(190px,1fr));gap:10px;overflow-x:auto}
+.kanban-col{background:var(--steel);border-radius:4px;border:1px solid var(--border);min-height:400px}
+.kanban-col-header{padding:12px 14px;border-bottom:1px solid var(--border)}
+.col-title{font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.col-stats{display:flex;gap:10px}
+.col-count{font-size:10px;color:var(--mist)}.col-value{font-size:10px;color:var(--accent);font-weight:600}
+.kanban-cards{padding:10px;display:flex;flex-direction:column;gap:8px}
+.kanban-card{background:var(--mid);border:1px solid var(--border);border-radius:3px;padding:10px 12px;cursor:pointer;transition:border-color .15s}
+.kanban-card:hover{border-color:var(--accent)}
+.card-id{font-size:9px;color:var(--mist);letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+.card-client{font-weight:600;font-size:12px;color:white;margin-bottom:3px}
+.card-route{font-size:10px;color:var(--mist);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-footer{display:flex;justify-content:space-between;align-items:center}
+.card-rep{font-size:9px;background:rgba(139,165,196,.12);padding:2px 6px;border-radius:2px;color:var(--mist)}
+.card-value{font-size:11px;font-weight:600;color:var(--accent)}
+.col-sent{border-top:3px solid #3498DB}.col-sent .col-title{color:#3498DB}
+.col-awaiting{border-top:3px solid #9B59B6}.col-awaiting .col-title{color:#9B59B6}
+.col-hot{border-top:3px solid #E67E22}.col-hot .col-title{color:#E67E22}
+.col-verbal{border-top:3px solid #F39C12}.col-verbal .col-title{color:#F39C12}
+.col-won{border-top:3px solid #2ECC71}.col-won .col-title{color:#2ECC71}
+.col-lost{border-top:3px solid #E74C3C}.col-lost .col-title{color:#E74C3C}
+.analytics-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.analytics-full{grid-column:1/-1}
+.chart-card{background:var(--steel);border:1px solid var(--border);border-radius:4px;padding:18px}
+.chart-card h3{font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mist);margin-bottom:14px}
+.chart-wrap{position:relative;height:220px}
+.table-toolbar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.search-input{flex:1;min-width:200px;background:var(--steel);border:1px solid var(--border);color:var(--chalk);padding:7px 12px;font-family:'Barlow',sans-serif;font-size:12px;border-radius:3px;outline:none}
+.search-input:focus{border-color:var(--accent)}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead tr{border-bottom:2px solid var(--accent)}
+th{text-align:left;padding:10px 12px;font-size:9px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--mist);white-space:nowrap;cursor:pointer}
+th:hover{color:var(--chalk)}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s;cursor:pointer}
+tbody tr:hover{background:var(--mid)}
+td{padding:9px 12px;font-size:12px;color:var(--chalk);vertical-align:middle}
+td.mono{font-family:monospace;font-size:11px;color:var(--mist)}
+.status-pill{display:inline-block;padding:2px 8px;border-radius:3px;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.pill-Sent{background:rgba(52,152,219,.15);color:#3498DB}
+.pill-Won{background:rgba(46,204,113,.15);color:#2ECC71}
+.pill-Lost{background:rgba(231,76,60,.15);color:#E74C3C}
+.pill-Hot{background:rgba(230,126,34,.15);color:#E67E22}
+.pill-Verbal{background:rgba(243,156,18,.15);color:#F39C12}
+.pill-Awaiting{background:rgba(155,89,182,.15);color:#9B59B6}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--steel);border:1px solid var(--border);border-top:3px solid var(--accent);border-radius:4px;width:560px;max-width:95vw;max-height:85vh;overflow-y:auto}
+.modal-header{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.modal-header h2{font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.modal-close{background:none;border:none;color:var(--mist);font-size:20px;cursor:pointer}
+.modal-body{padding:20px 22px}
+.modal-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.modal-field .field-label{font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--mist);margin-bottom:4px}
+.modal-field .field-value{font-size:13px;color:white;font-weight:500}
+.modal-divider{height:1px;background:var(--border);margin:16px 0}
+.modal-route{background:var(--mid);border-radius:3px;padding:12px 14px;display:flex;align-items:flex-start;gap:10px}
+.clarification-box{background:var(--steel);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:4px;padding:22px 26px;margin-bottom:20px}
+.clarification-box h2{font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.clarification-box p{font-size:12px;color:var(--mist);margin-bottom:18px;line-height:1.6}
+.q-list{list-style:none}
+.q-list li{padding:10px 14px;border-bottom:1px solid var(--border);font-size:12px;color:var(--chalk);display:flex;gap:12px;line-height:1.6}
+.q-list li:last-child{border-bottom:none}
+.q-num{font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;color:var(--accent);flex-shrink:0;width:22px}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--navy)}
+::-webkit-scrollbar-thumb{background:var(--mid);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="logo-area">
+    <div class="logo-box">
+      <svg viewBox="0 0 100 100" width="36" height="36" xmlns="http://www.w3.org/2000/svg">
+        <rect x="12" y="12" width="68" height="68" fill="none" stroke="#0D1B2E" stroke-width="8"/>
+        <rect x="22" y="22" width="48" height="48" fill="none" stroke="#0D1B2E" stroke-width="5"/>
+        <rect x="27" y="27" width="5" height="38" fill="#0D1B2E"/>
+        <rect x="27" y="27" width="22" height="5" fill="#0D1B2E"/>
+        <rect x="27" y="38" width="20" height="5" fill="#0D1B2E"/>
+        <path d="M72 12 A16 16 0 0 1 72 44" fill="none" stroke="#0D1B2E" stroke-width="8"/>
+        <line x1="16" y1="80" x2="60" y2="16" stroke="#0D1B2E" stroke-width="7" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>Firstclass Logistics</h1>
+      <p>QuoteTrack — Pipeline Dashboard · POC Demo</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="demo-badge">&#9888; Statuses & Values are Simulated</span>
+    <span class="header-date"><span class="live-dot"></span>132 Quotes Loaded — May 2026</span>
+  </div>
+</div>
+
+<div class="nav">
+  <div class="nav-tab active" onclick="switchTab('pipeline')">Pipeline Kanban</div>
+  <div class="nav-tab" onclick="switchTab('analytics')">Analytics &amp; Win/Loss</div>
+  <div class="nav-tab" onclick="switchTab('quotes')">All Quotes</div>
+  <div class="nav-tab" onclick="switchTab('clarify')">Questions for Your Team</div>
+</div>
+
+<div id="view-pipeline" class="view active">
+  <div class="kpi-row" id="kpi-row"></div>
+  <div class="kanban-filters">
+    <span class="filter-label">Filter by:</span>
+    <select class="filter-select" id="filter-rep" onchange="renderKanban()"><option value="">All Reps</option></select>
+    <select class="filter-select" id="filter-client" onchange="renderKanban()"><option value="">All Clients</option></select>
+    <select class="filter-select" id="filter-km" onchange="renderKanban()">
+      <option value="">All Distances</option>
+      <option value="short">Short (&lt;500 km)</option>
+      <option value="mid">Medium (500–1500 km)</option>
+      <option value="long">Long (&gt;1500 km)</option>
+    </select>
+  </div>
+  <div class="kanban-board" id="kanban-board"></div>
+</div>
+
+<div id="view-analytics" class="view">
+  <div class="kpi-row" id="kpi-row-analytics"></div>
+  <div class="analytics-grid">
+    <div class="chart-card"><h3>Pipeline Value by Stage (ZAR)</h3><div class="chart-wrap"><canvas id="chart-stage"></canvas></div></div>
+    <div class="chart-card"><h3>Quotes by Client (Top 10)</h3><div class="chart-wrap"><canvas id="chart-client"></canvas></div></div>
+    <div class="chart-card"><h3>Win / Loss by Rep (min 2 quotes)</h3><div class="chart-wrap"><canvas id="chart-rep"></canvas></div></div>
+    <div class="chart-card"><h3>Distance Distribution</h3><div class="chart-wrap"><canvas id="chart-km"></canvas></div></div>
+    <div class="chart-card analytics-full"><h3>Total Pipeline Value by Client (ZAR)</h3><div class="chart-wrap" style="height:260px"><canvas id="chart-client-value"></canvas></div></div>
+  </div>
+</div>
+
+<div id="view-quotes" class="view">
+  <div class="table-toolbar">
+    <input class="search-input" type="text" id="table-search" placeholder="Search client, quote number, rep, route..." oninput="renderTable()">
+    <select class="filter-select" id="table-status" onchange="renderTable()">
+      <option value="">All Statuses</option>
+      <option>Sent</option><option>Hot List</option><option>Awaiting Budget</option><option>Verbal Order</option><option>Won</option><option>Lost</option>
+    </select>
+    <select class="filter-select" id="table-client2" onchange="renderTable()"><option value="">All Clients</option></select>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th onclick="sortTable('id')">Quote #</th>
+        <th onclick="sortTable('client')">Client</th>
+        <th onclick="sortTable('rep')">Rep</th>
+        <th onclick="sortTable('from')">From</th>
+        <th onclick="sortTable('to')">To</th>
+        <th onclick="sortTable('km')">KM</th>
+        <th onclick="sortTable('value')">Value (ZAR)</th>
+        <th onclick="sortTable('status')">Status</th>
+        <th>Date</th>
+      </tr></thead>
+      <tbody id="table-body"></tbody>
+    </table>
+  </div>
+  <div id="table-footer" style="padding:12px 0;font-size:11px;color:var(--mist)"></div>
+</div>
+
+<div id="view-clarify" class="view">
+  <div class="clarification-box">
+    <h2>Questions for the Firstclass Team</h2>
+    <p>The rate calculator spreadsheet has rich route and pricing data but some operational fields are needed before building the live system. Please run these past Gashan or Amsavanee before the Claude Code build begins.</p>
+    <ul class="q-list">
+      <li><span class="q-num">1</span>The spreadsheet has no "Status" column (Sent / Verbal Order / Won / Lost). How does the team currently track whether a quote was accepted, rejected, or is still open? Is this tracked anywhere else, or not at all?</li>
+      <li><span class="q-num">2</span>The "Fuel Surcharge" column shows values like "April 2026 - 18%". Is this a monthly rate that changes, or is it fixed per quote? How is the surcharge applied to the final quoted price?</li>
+      <li><span class="q-num">3</span>Multiple vehicle-size columns exist (1 Tonner, 4 Tonner, 8 Tonner, 12 Tonner, Tri-Axle, Link, Superlink). Does each quote relate to one specific vehicle type, or can a single quote offer multiple vehicle options at different rates?</li>
+      <li><span class="q-num">4</span>The "Quote requested by" field has names like Aneta, Ashleigh, Cheryl, Hein. Are these Firstclass internal reps who raised the quote, or are they the client contacts who sent the RFQ?</li>
+      <li><span class="q-num">5</span>Some quotes have a "Customer Reference" (e.g. "Ysterplaat", "8 Tonner various areas", "RFQ"). What does this field represent — the client's internal PO number, a job description, or something else?</li>
+      <li><span class="q-num">6</span>"Start Point" shows values like "FCL JHB" and "FCL DBN". Does FCL JHB mean the Firstclass Johannesburg depot, and FCL DBN the Durban depot?</li>
+      <li><span class="q-num">7</span>The "End point" column shows "FCL JHB", "Mount Edgecombe", "Bloemfontein" etc. Is this the return leg, the billing hub, or something else entirely?</li>
+      <li><span class="q-num">8</span>Several quotes have no date and no client name. Are these reserved blank rows for future quotes, or abandoned incomplete entries?</li>
+      <li><span class="q-num">9</span>Some Quotation Dates are years in the future (2030, 2034, 2040+). Are these test rows, data-entry errors, or do they represent forward pricing / contract renewals?</li>
+      <li><span class="q-num">10</span>The "JJ" sheet appears to be a separate rate database from the main "Rate Calculator" sheet, with different quote sets. Are these two separate logs, or does one feed the other?</li>
+      <li><span class="q-num">11</span>The "Diesel" and "Labour per person" columns appear in the rate calculator. Are these internal cost inputs, or are they billed through to the client in the final quote?</li>
+      <li><span class="q-num">12</span>When a client accepts a quote verbally or in writing, how is this recorded today — email, WhatsApp, phone call? Is there a paper trail that the new system should capture?</li>
+    </ul>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-title">Quote Detail</h2>
+      <button class="modal-close" onclick="closeModalDirect()">&#10005;</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+const QUOTES=[{"id":"Quote 1","client":"A-Thermal","rep":"Jeffery","ref":"Thermal 1","from":"Sasolburg","to":"A-Thermal Clayville Olifantsfontein","endpoint":"FCL JHB","km":480,"status":"Hot List","value":5200,"date":"2025-03-04"},{"id":"Quote 10","client":"JAS Forwarding","rep":"Jeffrey","ref":"40' HC Durban Port to Malelane","from":"Pomona","to":"Malelane","endpoint":"FCL JHB","km":800,"status":"Sent","value":7800,"date":"26/03/2025"},{"id":"Quote 100","client":"Kgalagadi Holding","rep":"Cheryl","ref":"Mining local distances from JHB","from":"Spartan","to":"Cofimvaba","endpoint":"Mount Edgecombe","km":1680,"status":"Verbal Order","value":16100,"date":"07/08/2025"},{"id":"Quote 101","client":"Kgalagadi Holding","rep":"Cheryl","ref":"Mining local distances from JHB","from":"Spartan","to":"Idutywa","endpoint":"Mount Edgecombe","km":1530,"status":"Sent","value":15300,"date":"07/08/2025"},{"id":"Quote 102","client":"Kgalagadi Holding","rep":"Cheryl","ref":"Mining local distances from JHB","from":"Spartan","to":"East London","endpoint":"Mount Edgecombe","km":1830,"status":"Won","value":23900,"date":"07/08/2025"},{"id":"Quote 103","client":"Kgalagadi Holding","rep":"Cheryl","ref":"Mining local distances from JHB","from":"Spartan","to":"Aliwal 9750","endpoint":"FCL JHB","km":1700,"status":"Won","value":17000,"date":"07/08/2025"},{"id":"Quote 104","client":"Turners Shipping","rep":"Pregasen","ref":"Platreef Mine","from":"JHB LCL Depot","to":"Platreef Ivanplats Mine, Mokopane","endpoint":"FCL JHB","km":550,"status":"Won","value":5900,"date":"07/08/2025"},{"id":"Quote 105","client":"BMG","rep":"Mosibudi","ref":"Kendal Power Station","from":"BMG JHB","to":"Kendal Power Station","endpoint":"FCL JHB","km":300,"status":"Sent","value":3800,"date":"07/08/2025"},{"id":"Quote 106","client":"Dehn Africa","rep":"Hein","ref":"Welkom","from":"Midrand (Dehn Africa)","to":"Matjhabeng Local Municipality Near Welkom","endpoint":"FCL JHB","km":600,"status":"Awaiting Budget","value":7000,"date":"12/08/2025"},{"id":"Quote 107","client":"Dehn Africa","rep":"Hein","ref":"Aberdare Engineering","from":"Midrand (Dehn Africa)","to":"Ngwathe Local Municipality","endpoint":"FCL JHB","km":300,"status":"Sent","value":4200,"date":"12/08/2025"},{"id":"Quote 108","client":"Dehn Africa","rep":"Hein","ref":"Lephalale","from":"Midrand (Dehn Africa)","to":"Lephalale","endpoint":"FCL JHB","km":750,"status":"Sent","value":8600,"date":"12/08/2025"},{"id":"Quote 109","client":"Tradeocean","rep":"Sean","ref":"RFQ Mxolisi Khumalo","from":"Midrand Warehouse","to":"121 SA Infantry Bn, Saint Lucia Bay, KZN","endpoint":"Mount Edgecombe","km":950,"status":"Awaiting Budget","value":10500,"date":"19/08/2025"},{"id":"Quote 11","client":"JAS Forwarding","rep":"","ref":"","from":"Bayhead Durban","to":"Lephalale","endpoint":"FCL JHB","km":1350,"status":"Sent","value":16400,"date":"26/03/2025"},{"id":"Quote 110","client":"DHL","rep":"Khodani","ref":"Vencor Reefr Export to Aqaba, Jordan","from":"Vencor Holdings, Polokwane","to":"Durban Port","endpoint":"Mount Edgecombe","km":1280,"status":"Sent","value":12500,"date":"19/08/2025"},{"id":"Quote 111","client":"Dehn Africa","rep":"Hein","ref":"Kathu / Khauta","from":"Midrand (Dehn Africa)","to":"Gamagara Local Municipality Near Kathu","endpoint":"FCL JHB","km":1250,"status":"Hot List","value":17400,"date":"19/08/2025"},{"id":"Quote 112","client":"Frusina Holdings","rep":"Siphokazi","ref":"Mototollo Mine","from":"Roodepoort","to":"Mototolo Mine Concentrator, Burgersfort","endpoint":"FCL JHB","km":750,"status":"Awaiting Budget","value":8100,"date":"20/08/2025"},{"id":"Quote 113","client":"NTP","rep":"Jaydrien","ref":"Koeburg 20'","from":"Sasolburg","to":"Koeburg Power Station","endpoint":"FCL JHB","km":2886,"status":"Sent","value":31300,"date":"29/08/2025"},{"id":"Quote 114","client":"A-Thermal","rep":"Marianne","ref":"Phalaborwa","from":"Phalaborwa","to":"A-Thermal Clayville","endpoint":"FCL JHB","km":1050,"status":"Hot List","value":13200,"date":"29/08/2025"},{"id":"Quote 117","client":"Dehn Africa","rep":"Sibosiso","ref":"Leopard Creek Malalane","from":"Midrand (Dehn Africa)","to":"Leopard Creek Country Club, Malalane","endpoint":"FCL JHB","km":900,"status":"Won","value":8500,"date":"11/09/2025"},{"id":"Quote 118","client":"NUMZANE LOGISTICS","rep":"CHERYL","ref":"Alkmaar Nelspruit","from":"Alkmaar Farm, Nelspruit","to":"Cape Town City Limits","endpoint":"Bloemfontein","km":3100,"status":"Sent","value":38600,"date":""},{"id":"Quote 119","client":"NUMZANE LOGISTICS","rep":"CHERYL","ref":"Alkmaar Nelspruit","from":"Alkmaar Farm, Nelspruit","to":"JHB City Limits","endpoint":"FCL JHB","km":700,"status":"Won","value":9500,"date":""},{"id":"Quote 12","client":"JAS Forwarding","rep":"Mapula","ref":"Tutuka Delivery Info","from":"Meadowdale, Germiston","to":"Eskom Tutuka Power Station, Standerton","endpoint":"FCL JHB","km":350,"status":"Won","value":3700,"date":"26/03/2025"},{"id":"Quote 120","client":"Dehn Africa","rep":"Sibosiso","ref":"Leopard Creek Malalane","from":"Midrand (Dehn Africa)","to":"Boshof","endpoint":"FCL JHB","km":980,"status":"Verbal Order","value":13900,"date":"11/09/2025"},{"id":"Quote 121","client":"EMERALD SKY","rep":"ANGIE","ref":"Umfolozi Sugar Mill","from":"Roelfs Jet Park","to":"Umfolozi Sugar Mill, Mtubatuba","endpoint":"Mount Edgecombe","km":800,"status":"Sent","value":9300,"date":"14/10/2025"},{"id":"Quote 122","client":"EMERALD SKY","rep":"ANGIE","ref":"Umfolozi Sugar Mill","from":"Roelfs Jet Park","to":"Umfolozi Sugar Mill, Mtubatuba","endpoint":"FCL JHB","km":1050,"status":"Lost","value":13800,"date":"14/10/2025"},{"id":"Quote 123","client":"Dehn Africa","rep":"Sibosiso","ref":"Klerksdorp","from":"Midrand (Dehn Africa)","to":"Klerksdorp","endpoint":"FCL JHB","km":450,"status":"Verbal Order","value":5100,"date":"09/10/2025"},{"id":"Quote 124","client":"Dehn Africa","rep":"Hein","ref":"Parys","from":"Midrand (Dehn Africa)","to":"Ngwathe Local Municipality","endpoint":"FCL JHB","km":300,"status":"Sent","value":3300,"date":"26/05/2025"},{"id":"Quote 125","client":"JAS Forwarding","rep":"Heidi","ref":"Air freight & local transport ET converters","from":"17 Indianapolis St, Midrand","to":"Aggeneys Solar Power Plant, 8893","endpoint":"FCL JHB","km":2200,"status":"Sent","value":22300,"date":"06/11/2025"},{"id":"Quote 126","client":"Dehn Africa","rep":"Hein","ref":"Cape Town","from":"Midrand (Dehn Africa)","to":"ACDC Dynamics, Richmond Park, Cape Town","endpoint":"FCL JHB","km":2850,"status":"Won","value":24400,"date":"06/05/2025"},{"id":"Quote 127","client":"All Africa","rep":"Carlos","ref":"Ermelo / Richardsbay","from":"Nigel","to":"1) Ermelo  2) Richardsbay","endpoint":"Mount Edgecombe","km":900,"status":"Hot List","value":8800,"date":"10/11/2025"},{"id":"Quote 128","client":"Pinnacle Freight","rep":"Prince","ref":"TWK Mkondo Mills","from":"Chamdor","to":"TWK Mkondo Mills, Mkondo 2380","endpoint":"FCL JHB","km":750,"status":"Won","value":10800,"date":"02/12/2025"},{"id":"Quote 129","client":"NTP","rep":"Jaydrien","ref":"Koeburg","from":"Koeburg","to":"Robertsham","endpoint":"FCL JHB","km":2881,"status":"Won","value":33700,"date":""},{"id":"Quote 13","client":"AGL JHB","rep":"Aneta","ref":"RFQ","from":"Linbro Park, Sandton","to":"Zeerust","endpoint":"FCL JHB","km":600,"status":"Awaiting Budget","value":6800,"date":"27/03/2025"},{"id":"Quote 130","client":"Dehn Africa","rep":"Hein","ref":"Cape Town multi-drop","from":"Midrand (Dehn Africa)","to":"1) Bloemfontein  2) Granger Bay CPT  3) Foreshore CPT","endpoint":"FCL JHB","km":2900,"status":"Lost","value":40300,"date":"06/05/2025"},{"id":"Quote 131","client":"Dehn Africa","rep":"Hein","ref":"SCATEC Grootfontein Site","from":"Midrand (Dehn Africa)","to":"SCATEC Grootfontein Site, near Touwsriver","endpoint":"FCL JHB","km":2680,"status":"Verbal Order","value":32500,"date":"12/12/2025"},{"id":"Quote 132","client":"BALSA","rep":"Carl","ref":"Kimberly to Richardsbay","from":"Kimberly","to":"Richardsbay","endpoint":"Mount Edgecombe","km":1650,"status":"Hot List","value":23700,"date":"17/12/2025"},{"id":"Quote 133","client":"BALSA","rep":"Carl","ref":"PE to Kimberly","from":"Nigel","to":"1) Port Elizabeth  2) Kimberly","endpoint":"FCL JHB","km":2400,"status":"Won","value":25500,"date":"18/12/2025"},{"id":"Quote 134","client":"BALSA","rep":"Carl","ref":"Benoni / Nigel to Richardsbay","from":"1) Benoni  2) Nigel","to":"1) Richardsbay  2) Nigel","endpoint":"FCL JHB","km":1350,"status":"Hot List","value":13200,"date":"18/12/2025"},{"id":"Quote 14","client":"AGL JHB","rep":"Aneta","ref":"RFQ","from":"Linbro Park, Sandton","to":"Bochum","endpoint":"FCL JHB","km":820,"status":"Won","value":11500,"date":"27/03/2025"},{"id":"Quote 15","client":"AGL JHB","rep":"Aneta","ref":"RFQ","from":"Linbro Park, Sandton","to":"Graskop","endpoint":"FCL JHB","km":800,"status":"Hot List","value":7600,"date":"27/03/2025"},{"id":"Quote 16","client":"AGL JHB","rep":"Aneta","ref":"RFQ","from":"Linbro Park, Sandton","to":"Barberton","endpoint":"FCL JHB","km":730,"status":"Won","value":9700,"date":"27/03/2025"},{"id":"Quote 17","client":"AGL JHB","rep":"Aneta","ref":"RFQ","from":"Linbro Park, Sandton","to":"Vrede","endpoint":"FCL JHB","km":450,"status":"Sent","value":5400,"date":"27/03/2025"},{"id":"Quote 18","client":"AGL JHB","rep":"Aneta","ref":"RFQ","from":"Linbro Park, Sandton","to":"Winburg","endpoint":"FCL JHB","km":650,"status":"Sent","value":9400,"date":"27/03/2025"},{"id":"Quote 19","client":"AGL JHB","rep":"Aneta","ref":"RFQ","from":"Linbro Park, Sandton","to":"Reitz","endpoint":"FCL JHB","km":500,"status":"Verbal Order","value":7100,"date":"27/03/2025"},{"id":"Quote 2","client":"Trade Ocean","rep":"Myoena","ref":"New Shipment - Metal Pipes","from":"Durban Port","to":"Middleburg City Limits","endpoint":"FCL JHB","km":950,"status":"Sent","value":11800,"date":"25/03/2025"},{"id":"Quote 20","client":"AGL JHB","rep":"Aneta","ref":"RFQ","from":"Linbro Park, Sandton","to":"Estcourt","endpoint":"Mount Edgecombe","km":700,"status":"Sent","value":6100,"date":"27/03/2025"},{"id":"Quote 21","client":"AGL JHB","rep":"Aneta","ref":"RFQ","from":"Linbro Park, Sandton","to":"Lowsburg 3150","endpoint":"FCL JHB","km":980,"status":"Sent","value":8500,"date":"27/03/2025"},{"id":"Quote 22","client":"AGL JHB","rep":"Aneta","ref":"RFQ","from":"Linbro Park, Sandton","to":"Vredenburg WC","endpoint":"FCL JHB","km":2600,"status":"Verbal Order","value":29500,"date":"27/03/2025"},{"id":"Quote 23","client":"AGL JHB","rep":"Aneta","ref":"RFQ","from":"Linbro Park, Sandton","to":"Port Nolloth WC","endpoint":"FCL JHB","km":2700,"status":"Hot List","value":36200,"date":"27/03/2025"},{"id":"Quote 24","client":"AGL JHB","rep":"Aneta","ref":"RFQ","from":"Linbro Park, Sandton","to":"Calvinia WC","endpoint":"FCL JHB","km":2000,"status":"Verbal Order","value":18000,"date":"27/03/2025"},{"id":"Quote 25","client":"AGL JHB","rep":"Aneta","ref":"RFQ","from":"Linbro Park, Sandton","to":"Victoria West WC","endpoint":"FCL JHB","km":1800,"status":"Verbal Order","value":19900,"date":"27/03/2025"},{"id":"Quote 26","client":"AGL JHB","rep":"Aneta","ref":"RFQ","from":"Linbro Park, Sandton","to":"De Aar","endpoint":"FCL JHB","km":1550,"status":"Sent","value":14000,"date":"27/03/2025"},{"id":"Quote 27","client":"AGL JHB","rep":"Aneta","ref":"RFQ","from":"Linbro Park, Sandton","to":"Sutherland WC","endpoint":"FCL JHB","km":2351,"status":"Verbal Order","value":24400,"date":"27/03/2025"},{"id":"Quote 28","client":"AGL JHB","rep":"Aneta","ref":"RFQ","from":"Linbro Park, Sandton","to":"Barkly West WC","endpoint":"FCL JHB","km":1100,"status":"Lost","value":9400,"date":"27/03/2025"},{"id":"Quote 29","client":"AGL JHB","rep":"Aneta","ref":"RFQ","from":"Cape Town","to":"Bloemfontein","endpoint":"Bloemfontein","km":1050,"status":"Hot List","value":11000,"date":"27/03/2025"},{"id":"Quote 3","client":"All Africa","rep":"Carlos","ref":"Tail lift PTA to Hoedspruit","from":"Pretoria City Limits","to":"Hoedspruit Medical Centre","endpoint":"FCL JHB","km":950,"status":"Hot List","value":11100,"date":"25/03/2025"},{"id":"Quote 30","client":"AGL JHB","rep":"Aneta","ref":"RFQ","from":"Linbro Park, Sandton","to":"Durban","endpoint":"Mount Edgecombe","km":1651,"status":"Sent","value":16000,"date":"27/03/2025"},{"id":"Quote 31","client":"AGL JHB","rep":"Aneta","ref":"RFQ","from":"Linbro Park, Sandton","to":"Port Elizabeth","endpoint":"Port Elizabeth","km":850,"status":"Won","value":11200,"date":"27/03/2025"},{"id":"Quote 32","client":"AGL JHB","rep":"Aneta","ref":"RFQ","from":"Linbro Park, Sandton","to":"East London","endpoint":"Mount Edgecombe","km":1736,"status":"Sent","value":15300,"date":"27/03/2025"},{"id":"Quote 33","client":"Trade Ocean","rep":"Mymoena","ref":"Rate evaluation","from":"Sabie","to":"Durban Port","endpoint":"Mount Edgecombe","km":1200,"status":"Verbal Order","value":11700,"date":"28/03/2025"},{"id":"Quote 34","client":"Trade Ocean","rep":"Mymoena","ref":"Rate evaluation","from":"White River","to":"Durban Port","endpoint":"Mount Edgecombe","km":1230,"status":"Lost","value":12400,"date":"28/03/2025"},{"id":"Quote 35","client":"Penrite","rep":"Jacque","ref":"Mbazwana quote","from":"City Deep, JHB South","to":"Ithala Centre, Mbazwana, 3974","endpoint":"Mount Edgecombe","km":930,"status":"Hot List","value":10200,"date":"02/04/2025"},{"id":"Quote 36","client":"AGL DBN","rep":"Deon","ref":"8 Tonner Middleburg","from":"Paisley Warehouse, Durban","to":"Middleburg City Limits","endpoint":"FCL JHB","km":850,"status":"Hot List","value":11100,"date":"02/04/2025"},{"id":"Quote 37","client":"AGL DBN","rep":"Deon","ref":"8 Tonner Vanderbijlpark","from":"Paisley Warehouse, Durban","to":"Vanderbijlpark City Limits","endpoint":"FCL JHB","km":730,"status":"Won","value":7800,"date":"02/04/2025"},{"id":"Quote 38","client":"Priva Trading","rep":"Wilnel","ref":"Tzaneen Export","from":"Tzaneen","to":"Durban Port","endpoint":"FCL JHB","km":1480,"status":"Won","value":18800,"date":"02/04/2025"},{"id":"Quote 39","client":"Pinnacle Freight","rep":"Gerhard","ref":"Kwamhlanga Hospital","from":"Pretoria","to":"Kwamhlanga Hospital, 1128","endpoint":"FCL JHB","km":0,"status":"Won","value":11200,"date":"02/04/2025"},{"id":"Quote 4","client":"Kempston Logistics","rep":"Jasmine","ref":"Richmond to Prieska","from":"Richmond KZN","to":"Prieska, 0404","endpoint":"FCL JHB","km":920,"status":"Sent","value":8500,"date":"25/03/2025"},{"id":"Quote 40","client":"Toray","rep":"Wayne","ref":"JHB to Burgersfort","from":"Selby JHB","to":"Twickenham Mine, Burgersfort","endpoint":"FCL JHB","km":850,"status":"Sent","value":11600,"date":"02/04/2025"},{"id":"Quote 41","client":"Kingfisher freight","rep":"Corne","ref":"KF/RF/0102/25","from":"Modular Mast, Babelegi + Spartan","to":"Swartland Local Municipality WC","endpoint":"50% back to JHB","km":2700,"status":"Verbal Order","value":32700,"date":"02/04/2025"},{"id":"Quote 42","client":"Kingfisher freight","rep":"Corne","ref":"KF/RF/0103/25","from":"Modular Mast, Babelegi + Spartan","to":"Swartland Local Municipality WC","endpoint":"50% back to JHB","km":2680,"status":"Verbal Order","value":34800,"date":"02/04/2025"},{"id":"Quote 43","client":"Kingfisher freight","rep":"Corne","ref":"KF/RF/0104/27","from":"Emadlangeni Local Municipality","to":"Dihlabeng Local Municipality","endpoint":"FCL JHB","km":950,"status":"Sent","value":11500,"date":"02/04/2025"},{"id":"Quote 44","client":"Kingfisher freight","rep":"Corne","ref":"KF/RF/0105/25","from":"Modular Mast, Babelegi + Spartan","to":"Kopanong Local Municipality","endpoint":"FCL JHB","km":1450,"status":"Lost","value":15900,"date":"02/04/2025"},{"id":"Quote 45","client":"Kingfisher freight","rep":"Corne","ref":"KF/RF/0106/26","from":"Modular Mast, Babelegi + Spartan","to":"Kopanong Local Municipality","endpoint":"FCL JHB","km":1430,"status":"Won","value":13000,"date":"02/04/2025"},{"id":"Quote 46","client":"M6T","rep":"Reneska","ref":"JHB to Middleburg","from":"City Deep, JHB South","to":"27 Fontein Middelburg, Mpumalanga","endpoint":"FCL JHB","km":350,"status":"Verbal Order","value":3300,"date":"24/06/2025"},{"id":"Quote 47","client":"Yogan","rep":"Yogan","ref":"Dutywa 5000","from":"Jetpark","to":"Dutywa 5000","endpoint":"Mount Edgecombe","km":1500,"status":"Won","value":14300,"date":"24/06/2025"},{"id":"Quote 48","client":"Pinnacle Freight","rep":"Gerhard","ref":"Hopetown","from":"Chamdor","to":"Hopetown","endpoint":"FCL JHB","km":1300,"status":"Verbal Order","value":12400,"date":"26/06/2025"},{"id":"Quote 49","client":"Stier Logistics","rep":"Ashleigh","ref":"8 Tonner various areas","from":"Prospection","to":"Rietkuil","endpoint":"FCL JHB","km":990,"status":"Lost","value":9300,"date":"01/07/2025"},{"id":"Quote 5","client":"Kempston Logistics","rep":"Jasmine","ref":"Richmond to Pofadder","from":"Richmond KZN","to":"Pofadder, 8890","endpoint":"FCL JHB","km":2700,"status":"Awaiting Budget","value":26300,"date":"25/03/2025"},{"id":"Quote 50","client":"Stier Logistics","rep":"Ashleigh","ref":"8 Tonner various areas","from":"Prospection","to":"Newcastle","endpoint":"Mount Edgecombe","km":750,"status":"Verbal Order","value":8900,"date":"01/07/2025"},{"id":"Quote 51","client":"Stier Logistics","rep":"Ashleigh","ref":"8 Tonner various areas","from":"Prospection","to":"Witbank","endpoint":"FCL JHB","km":850,"status":"Sent","value":11200,"date":"01/07/2025"},{"id":"Quote 52","client":"Stier Logistics","rep":"Ashleigh","ref":"8 Tonner various areas","from":"Prospection","to":"Bergville","endpoint":"FCL JHB","km":550,"status":"Hot List","value":7300,"date":"01/07/2025"},{"id":"Quote 53","client":"Stier Logistics","rep":"Ashleigh","ref":"8 Tonner various areas","from":"Prospection","to":"Grootvlei","endpoint":"FCL JHB","km":650,"status":"Verbal Order","value":8800,"date":"01/07/2025"},{"id":"Quote 54","client":"Stier Logistics","rep":"Ashleigh","ref":"8 Tonner various areas","from":"Prospection","to":"Kriel","endpoint":"FCL JHB","km":890,"status":"Hot List","value":8200,"date":"01/07/2025"},{"id":"Quote 55","client":"Stier Logistics","rep":"Ashleigh","ref":"8 Tonner various areas","from":"Prospection","to":"Cape Town City Limits","endpoint":"FCL JHB","km":3050,"status":"Won","value":41000,"date":"01/07/2025"},{"id":"Quote 56","client":"Stier Logistics","rep":"Ashleigh","ref":"8 Tonner various areas","from":"Prospection","to":"Vereeniging","endpoint":"FCL JHB","km":800,"status":"Verbal Order","value":7700,"date":"01/07/2025"},{"id":"Quote 57","client":"Stier Logistics","rep":"Ashleigh","ref":"8 Tonner various areas","from":"Prospection","to":"Volkrus","endpoint":"FCL JHB","km":750,"status":"Sent","value":6700,"date":"01/07/2025"},{"id":"Quote 58","client":"Stier Logistics","rep":"Ashleigh","ref":"8 Tonner various areas","from":"Prospection","to":"Lephalale","endpoint":"FCL JHB","km":1320,"status":"Lost","value":13500,"date":"01/07/2025"},{"id":"Quote 59","client":"Stier Logistics","rep":"Ashleigh","ref":"8 Tonner various areas","from":"Prospection","to":"Standerton","endpoint":"FCL JHB","km":700,"status":"Awaiting Budget","value":8400,"date":"01/07/2025"},{"id":"Quote 6","client":"NTP","rep":"Jaydrien","ref":"Springs to South Uranium Plant","from":"90 Plover St, Springs","to":"Moab Khotsong Mine, Viljoenskroon","endpoint":"FCL JHB","km":500,"status":"Sent","value":4400,"date":"25/03/2025"},{"id":"Quote 60","client":"Stier Logistics","rep":"Ashleigh","ref":"8 Tonner various areas","from":"Prospection","to":"Delmas","endpoint":"FCL JHB","km":750,"status":"Sent","value":7300,"date":"01/07/2025"},{"id":"Quote 61","client":"Stier Logistics","rep":"Ashleigh","ref":"8 Tonner various areas","from":"Prospection","to":"Secunda","endpoint":"FCL JHB","km":750,"status":"Sent","value":8200,"date":"01/07/2025"},{"id":"Quote 62","client":"AGL","rep":"Deon","ref":"Postmasburg","from":"Paisley Rd, Durban","to":"Postmasburg","endpoint":"FCL JHB","km":1700,"status":"Hot List","value":22800,"date":"01/07/2025"},{"id":"Quote 63","client":"M6T","rep":"Reneska","ref":"Tzaneen Export","from":"Tzaneen","to":"Durban Port","endpoint":"Mount Edgecombe","km":1500,"status":"Won","value":16300,"date":"07/07/2025"},{"id":"Quote 64","client":"Owakhe","rep":"Malefiso","ref":"RFQ City Deep to Smithfield","from":"City Deep JHB","to":"Smithfield 9966","endpoint":"FCL JHB","km":1150,"status":"Awaiting Budget","value":12600,"date":"08/07/2025"},{"id":"Quote 65","client":"Safrica","rep":"Umesshann","ref":"Naboomspruit to Maydon Wharf","from":"J & L Construction, Naboomspruit","to":"JLR Services, Maydon Wharf KZN","endpoint":"Mount Edgecombe","km":1100,"status":"Sent","value":11800,"date":"09/07/2025"},{"id":"Quote 66","client":"Dehn Africa","rep":"Hein","ref":"Secunda","from":"Midrand (Dehn Africa)","to":"Sasol Mining - Twistdraai Export, Secunda","endpoint":"FCL JHB","km":350,"status":"Verbal Order","value":3200,"date":"10/07/2025"},{"id":"Quote 67","client":"Dehn Africa","rep":"Hein","ref":"Lephalale","from":"Midrand (Dehn Africa)","to":"Lephalale area","endpoint":"FCL JHB","km":750,"status":"Lost","value":10300,"date":"06/05/2025"},{"id":"Quote 68","client":"A-Thermal","rep":"Jeffery","ref":"Carolina","from":"Carolina 1185","to":"A-Thermal Retort Technologies, Clayville","endpoint":"FCL JHB","km":500,"status":"Awaiting Budget","value":7000,"date":"10/07/2025"},{"id":"Quote 69","client":"AGL","rep":"Deon","ref":"AGL Durban to Prieska/De Aar","from":"AGL Warehouse Durban","to":"Copperton, near Prieska","endpoint":"FCL JHB","km":1900,"status":"Lost","value":24400,"date":"11/07/2025"},{"id":"Quote 7","client":"JAS Forwarding","rep":"Steven","ref":"Project - Pace Valves","from":"Germiston","to":"Twickenham Mine, Burgersfort","endpoint":"FCL JHB","km":820,"status":"Won","value":8900,"date":"26/03/2025"},{"id":"Quote 70","client":"AGL","rep":"Deon","ref":"AGL Durban to De Aar","from":"AGL Warehouse Durban","to":"Emthanjeni Local Municipality, De Aar","endpoint":"FCL JHB","km":1750,"status":"Sent","value":19500,"date":"11/07/2025"},{"id":"Quote 71","client":"Kingfisher freight","rep":"Chante","ref":"King Sabata Dalindyebo","from":"Modular mast Babelegi + Spartan","to":"King Sabata Dalindyebo Local Municipality","endpoint":"","km":1650,"status":"Won","value":17100,"date":"11/07/2025"},{"id":"Quote 72","client":"Dehn Africa","rep":"Hein","ref":"De Aar","from":"Midrand (Dehn Africa)","to":"Emthanjeni Local Municipality De Aar","endpoint":"FCL JHB","km":1550,"status":"Won","value":19300,"date":"14/07/2025"},{"id":"Quote 73","client":"M6T","rep":"Renesha","ref":"RFQ Durban - Mthatha","from":"Durban Port","to":"55 Victoria St, Mthatha, 5100","endpoint":"Mount Edgecombe","km":950,"status":"Awaiting Budget","value":11800,"date":"15/07/2025"},{"id":"Quote 74","client":"BMG","rep":"Mosibudi","ref":"Lethabo Power Station","from":"BMG JHB","to":"Lethabo Power Station","endpoint":"FCL JHB","km":300,"status":"Verbal Order","value":3100,"date":"18/07/2025"},{"id":"Quote 75","client":"Owakhe","rep":"Malefiso","ref":"Sasolburg","from":"Sasolburg","to":"Durban Port","endpoint":"Mount Edgecombe","km":750,"status":"Hot List","value":10300,"date":"18/07/2025"},{"id":"Quote 76","client":"NTP","rep":"Jaydrien","ref":"Ysterplaat","from":"Vereeniging","to":"Ysterplaat Aerodrome, Cape Town","endpoint":"FCL JHB","km":2836,"status":"Sent","value":36400,"date":"22/07/2025"},{"id":"Quote 77","client":"Owakhe","rep":"Malefiso","ref":"Virginia","from":"2 Artisan St, Virginia, 9431","to":"AMI - Sky Park, 1 Bonaero Drive","endpoint":"FCL JHB","km":600,"status":"Awaiting Budget","value":5900,"date":"23/07/2025"},{"id":"Quote 78","client":"Safrica","rep":"Phyllia","ref":"Middleburg","from":"Durban Port","to":"Middleburg","endpoint":"FCL JHB","km":980,"status":"Awaiting Budget","value":13100,"date":"23/07/2025"},{"id":"Quote 79","client":"Turners Shipping","rep":"Tricia","ref":"Phillips Middleburg to CFR JHB","from":"Phillips Global - Middleburg","to":"CFR Freight Jetpark","endpoint":"FCL JHB","km":350,"status":"Lost","value":4400,"date":"23/07/2025"},{"id":"Quote 8","client":"JAS Forwarding","rep":"Steven","ref":"Project - Pace Valves","from":"Germiston","to":"Twickenham Platinum Mine, Burgersfort","endpoint":"FCL JHB","km":800,"status":"Won","value":8000,"date":"26/03/2025"},{"id":"Quote 80","client":"Frusina Holdings","rep":"Siphokazi","ref":"Bakubung / Nuco Chrome / Sibanye","from":"Ecwamix Roodepoort + GMA Logistics Spartan","to":"Bakubung Platinum + Clover Alloys + Sibanye K2","endpoint":"FCL JHB","km":550,"status":"Verbal Order","value":5700,"date":"23/07/2025"},{"id":"Quote 81","client":"Dehn Africa","rep":"Hein","ref":"Lephalale","from":"Midrand (Dehn Africa)","to":"Lephalale area","endpoint":"FCL JHB","km":730,"status":"Awaiting Budget","value":9500,"date":"23/07/2025"},{"id":"Quote 82","client":"A-Thermal","rep":"Jeffery","ref":"Collection rates","from":"Parys","to":"A-Thermal Clayville, Olifantsfontein","endpoint":"FCL JHB","km":350,"status":"Sent","value":3100,"date":"24/07/2025"},{"id":"Quote 83","client":"A-Thermal","rep":"Jeffery","ref":"Collection rates","from":"Bethal","to":"A-Thermal Clayville, Olifantsfontein","endpoint":"FCL JHB","km":380,"status":"Lost","value":4200,"date":"24/07/2025"},{"id":"Quote 84","client":"Owakhe","rep":"Malefiso","ref":"Coligny exports","from":"Coligny","to":"Durban Port","endpoint":"Mount Edgecombe","km":1020,"status":"Won","value":14600,"date":"29/07/2025"},{"id":"Quote 85","client":"Penrite","rep":"","ref":"","from":"Rosslyn","to":"Naboomspruit","endpoint":"FCL JHB","km":500,"status":"Verbal Order","value":5000,"date":""},{"id":"Quote 86","client":"Penrite","rep":"","ref":"","from":"Rosslyn","to":"Medupi Power Station","endpoint":"FCL JHB","km":790,"status":"Hot List","value":9100,"date":""},{"id":"Quote 87","client":"A-THERMAL","rep":"FRANS","ref":"Belfast","from":"Belfast city limits","to":"A-Thermal","endpoint":"FCL JHB","km":500,"status":"Hot List","value":7000,"date":"31/07/2025"},{"id":"Quote 88","client":"Owakhe","rep":"Malefiso","ref":"Mogalakwena","from":"Jet Park","to":"Mogalakwena Platinum Mine, Mokopane","endpoint":"FCL JHB","km":600,"status":"Sent","value":8200,"date":"31/07/2025"},{"id":"Quote 89","client":"A-Thermal","rep":"Frans","ref":"Graskop / Hectorspruit","from":"1) Graskop  2) Hectorspruit","to":"A-Thermal","endpoint":"FCL JHB","km":1000,"status":"Won","value":13200,"date":"07/08/2025"},{"id":"Quote 9","client":"M6T","rep":"Reneska","ref":"Airfreight - CBD Hemp Flowers","from":"Vaalwater, 0530","to":"Pomona","endpoint":"FCL JHB","km":800,"status":"Awaiting Budget","value":9400,"date":"26/03/2025"},{"id":"Quote 90","client":"Kgalagadi Holding","rep":"Cheryl","ref":"Mining local distances from JHB","from":"Spartan","to":"Tongaat KZN","endpoint":"Mount Edgecombe","km":700,"status":"Won","value":9900,"date":"07/08/2025"},{"id":"Quote 91","client":"Owakhe","rep":"Malefiso","ref":"Bloemfontein to Dar es Salaam","from":"DGT Power Systems, Bainsvlei","to":"Durban Port","endpoint":"Mount Edgecombe","km":1100,"status":"Awaiting Budget","value":11000,"date":"07/08/2025"},{"id":"Quote 92","client":"JAS Forwarding","rep":"Ayanda","ref":"Urgent 2 Superlinks x 2","from":"Meyerton","to":"Louis Trichardt","endpoint":"FCL JHB","km":990,"status":"Sent","value":13700,"date":"07/08/2025"},{"id":"Quote 93","client":"Kgalagadi Holding","rep":"Cheryl","ref":"Mining local distances from JHB","from":"Spartan","to":"Tugela Ferry","endpoint":"Mount Edgecombe","km":800,"status":"Verbal Order","value":8800,"date":"07/08/2025"},{"id":"Quote 94","client":"Kgalagadi Holding","rep":"Cheryl","ref":"Mining local distances from JHB","from":"Spartan","to":"Newcastle","endpoint":"Mount Edgecombe","km":997,"status":"Sent","value":12400,"date":"07/08/2025"},{"id":"Quote 95","client":"Kgalagadi Holding","rep":"Cheryl","ref":"Mining local distances from JHB","from":"Spartan","to":"King Williams Town","endpoint":"Mount Edgecombe","km":1850,"status":"Lost","value":22500,"date":"07/08/2025"},{"id":"Quote 96","client":"Kgalagadi Holding","rep":"Cheryl","ref":"Mining local distances from JHB","from":"Spartan","to":"Mthatha","endpoint":"Mount Edgecombe","km":1350,"status":"Won","value":13800,"date":"07/08/2025"},{"id":"Quote 97","client":"Kgalagadi Holding","rep":"Cheryl","ref":"Mining local distances from JHB","from":"Spartan","to":"Queens Town","endpoint":"Mount Edgecombe","km":1780,"status":"Won","value":22400,"date":"07/08/2025"},{"id":"Quote 98","client":"Kgalagadi Holding","rep":"Cheryl","ref":"Mining local distances from JHB","from":"Spartan","to":"Lusikisiki","endpoint":"Mount Edgecombe","km":1200,"status":"Verbal Order","value":14600,"date":"07/08/2025"},{"id":"Quote 99","client":"Kgalagadi Holding","rep":"Cheryl","ref":"Mining local distances from JHB","from":"Spartan","to":"Lady Frere","endpoint":"Mount Edgecombe","km":1685,"status":"Sent","value":24300,"date":"07/08/2025"}];
+
+const STATUS_COLS=['Sent','Awaiting Budget','Hot List','Verbal Order','Won','Lost'];
+const STATUS_CLASS={'Sent':'sent','Awaiting Budget':'awaiting','Hot List':'hot','Verbal Order':'verbal','Won':'won','Lost':'lost'};
+const STATUS_PILL={'Sent':'Sent','Won':'Won','Lost':'Lost','Hot List':'Hot','Verbal Order':'Verbal','Awaiting Budget':'Awaiting'};
+const STATUS_COLOR={'Sent':'#3498DB','Awaiting Budget':'#9B59B6','Hot List':'#E67E22','Verbal Order':'#F39C12','Won':'#2ECC71','Lost':'#E74C3C'};
+let sortKey='id',sortAsc=true;
+const fmt=n=>'R '+n.toLocaleString('en-ZA');
+
+function buildKPIs(quotes,cid){
+  const won=quotes.filter(q=>q.status==='Won');
+  const open=quotes.filter(q=>!['Won','Lost'].includes(q.status));
+  const winRate=quotes.length?Math.round(won.length/quotes.length*100):0;
+  const avgKm=Math.round(quotes.filter(q=>q.km>0).reduce((a,q)=>a+q.km,0)/Math.max(1,quotes.filter(q=>q.km>0).length));
+  document.getElementById(cid).innerHTML=`
+    <div class="kpi-card"><div class="label">Total Quotes</div><div class="value blue">${quotes.length}</div><div class="sub">All statuses</div></div>
+    <div class="kpi-card"><div class="label">Open Pipeline</div><div class="value amber">${open.length}</div><div class="sub">${fmt(open.reduce((a,q)=>a+q.value,0))}</div></div>
+    <div class="kpi-card"><div class="label">Won</div><div class="value green">${won.length}</div><div class="sub">${fmt(won.reduce((a,q)=>a+q.value,0))}</div></div>
+    <div class="kpi-card"><div class="label">Win Rate</div><div class="value ${winRate>=40?'green':winRate>=25?'amber':'red'}">${winRate}%</div><div class="sub">of all quotes</div></div>
+    <div class="kpi-card"><div class="label">Lost</div><div class="value red">${quotes.filter(q=>q.status==='Lost').length}</div><div class="sub">${fmt(quotes.filter(q=>q.status==='Lost').reduce((a,q)=>a+q.value,0))}</div></div>
+    <div class="kpi-card"><div class="label">Avg Distance</div><div class="value">${avgKm}</div><div class="sub">km per route</div></div>`;
+}
+
+function populateFilters(){
+  const reps=[...new Set(QUOTES.map(q=>q.rep).filter(Boolean))].sort();
+  const clients=[...new Set(QUOTES.map(q=>q.client).filter(Boolean))].sort();
+  document.getElementById('filter-rep').innerHTML='<option value="">All Reps</option>'+reps.map(r=>`<option>${r}</option>`).join('');
+  document.getElementById('filter-client').innerHTML='<option value="">All Clients</option>'+clients.map(c=>`<option>${c}</option>`).join('');
+  document.getElementById('table-client2').innerHTML='<option value="">All Clients</option>'+clients.map(c=>`<option>${c}</option>`).join('');
+}
+
+function getFiltered(){
+  const r=document.getElementById('filter-rep').value;
+  const c=document.getElementById('filter-client').value;
+  const k=document.getElementById('filter-km').value;
+  return QUOTES.filter(q=>{
+    if(r&&q.rep!==r)return false;
+    if(c&&q.client!==c)return false;
+    if(k==='short'&&q.km>=500)return false;
+    if(k==='mid'&&(q.km<500||q.km>1500))return false;
+    if(k==='long'&&q.km<=1500)return false;
+    return true;
+  });
+}
+
+function renderKanban(){
+  const filtered=getFiltered();
+  buildKPIs(filtered,'kpi-row');
+  const board=document.getElementById('kanban-board');
+  board.innerHTML='';
+  STATUS_COLS.forEach(status=>{
+    const cards=filtered.filter(q=>q.status===status);
+    const total=cards.reduce((a,q)=>a+q.value,0);
+    const col=document.createElement('div');
+    col.className=`kanban-col col-${STATUS_CLASS[status]}`;
+    col.innerHTML=`<div class="kanban-col-header"><div class="col-title">${status}</div><div class="col-stats"><span class="col-count">${cards.length} quotes</span><span class="col-value">${fmt(total)}</span></div></div><div class="kanban-cards"></div>`;
+    board.appendChild(col);
+    const area=col.querySelector('.kanban-cards');
+    cards.forEach(q=>{
+      const card=document.createElement('div');
+      card.className='kanban-card';
+      card.onclick=()=>openModal(q);
+      card.innerHTML=`<div class="card-id">${q.id}</div><div class="card-client">${q.client}</div><div class="card-route">${q.from.split(',')[0]} → ${q.to.split(',')[0]}</div><div class="card-footer"><span class="card-rep">${q.rep||'—'}</span><span class="card-value">${fmt(q.value)}</span></div>${q.km>0?`<div style="margin-top:4px;font-size:9px;color:var(--mist)">${q.km.toLocaleString()} km</div>`:''}`;
+      area.appendChild(card);
+    });
+  });
+}
+
+function renderTable(){
+  const search=document.getElementById('table-search').value.toLowerCase();
+  const sf=document.getElementById('table-status').value;
+  const cf=document.getElementById('table-client2').value;
+  let data=QUOTES.filter(q=>{
+    if(sf&&q.status!==sf)return false;
+    if(cf&&q.client!==cf)return false;
+    if(search&&!`${q.id} ${q.client} ${q.rep} ${q.to} ${q.from} ${q.ref}`.toLowerCase().includes(search))return false;
+    return true;
+  });
+  data.sort((a,b)=>{let av=a[sortKey]||'',bv=b[sortKey]||'';if(typeof av==='number')return sortAsc?av-bv:bv-av;return sortAsc?String(av).localeCompare(String(bv)):String(bv).localeCompare(String(av));});
+  document.getElementById('table-body').innerHTML=data.map(q=>`<tr onclick="openModal(QUOTES.find(x=>x.id==='${q.id}'))"><td class="mono">${q.id}</td><td><strong>${q.client}</strong></td><td>${q.rep||'—'}</td><td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${q.from.split(',')[0]}</td><td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${q.to.split(',')[0]}</td><td class="mono">${q.km>0?q.km.toLocaleString():'—'}</td><td style="font-weight:600;color:var(--accent)">${fmt(q.value)}</td><td><span class="status-pill pill-${STATUS_PILL[q.status]}">${q.status}</span></td><td class="mono" style="font-size:10px">${q.date||'—'}</td></tr>`).join('');
+  document.getElementById('table-footer').textContent=`Showing ${data.length} of ${QUOTES.length} quotes`;
+}
+
+function sortTable(k){if(sortKey===k)sortAsc=!sortAsc;else{sortKey=k;sortAsc=true;}renderTable();}
+
+function openModal(q){
+  document.getElementById('modal-title').textContent=`${q.id} — ${q.client}`;
+  document.getElementById('modal-body').innerHTML=`
+    <div class="modal-row">
+      <div class="modal-field"><div class="field-label">Status</div><div class="field-value"><span class="status-pill pill-${STATUS_PILL[q.status]}">${q.status}</span></div></div>
+      <div class="modal-field"><div class="field-label">Demo Value (ZAR)</div><div class="field-value" style="color:var(--accent)">${fmt(q.value)}</div></div>
+    </div>
+    <div class="modal-row">
+      <div class="modal-field"><div class="field-label">Client</div><div class="field-value">${q.client}</div></div>
+      <div class="modal-field"><div class="field-label">Rep / Contact</div><div class="field-value">${q.rep||'—'}</div></div>
+    </div>
+    <div class="modal-row">
+      <div class="modal-field"><div class="field-label">Customer Reference</div><div class="field-value">${q.ref||'—'}</div></div>
+      <div class="modal-field"><div class="field-label">Quote Date</div><div class="field-value">${q.date||'—'}</div></div>
+    </div>
+    <div class="modal-divider"></div>
+    <div class="modal-route">
+      <div style="flex:1"><div style="font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--mist);margin-bottom:4px">Loading Point</div><div style="font-size:12px;color:white">${q.from||'—'}</div></div>
+      <div style="color:var(--accent);font-size:20px;flex-shrink:0">&#8594;</div>
+      <div style="flex:1"><div style="font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--mist);margin-bottom:4px">Delivery Point</div><div style="font-size:12px;color:white">${q.to||'—'}</div></div>
+    </div>
+    <div class="modal-row" style="margin-top:16px">
+      <div class="modal-field"><div class="field-label">End Point / Hub</div><div class="field-value">${q.endpoint||'—'}</div></div>
+      <div class="modal-field"><div class="field-label">Distance</div><div class="field-value">${q.km>0?q.km.toLocaleString()+' km':'—'}</div></div>
+    </div>
+    <div class="modal-divider"></div>
+    <div style="font-size:10px;color:var(--mist);line-height:1.6">&#9888; <strong style="color:var(--accent)">Demo note:</strong> Status and value are simulated for this POC. In the full system, reps update statuses live and values pull from the rate calculator formula.</div>`;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function closeModal(e){if(e.target===document.getElementById('modal-overlay'))closeModalDirect();}
+function closeModalDirect(){document.getElementById('modal-overlay').classList.remove('open');}
+
+let chartsBuilt=false;
+function renderCharts(){
+  if(chartsBuilt)return; chartsBuilt=true;
+  buildKPIs(QUOTES,'kpi-row-analytics');
+  const C10=['#3498DB','#2ECC71','#E67E22','#9B59B6','#E74C3C','#F39C12','#1ABC9C','#E8A020','#2980B9','#8E44AD'];
+  const gOpts={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8BA5C4',font:{size:10}},grid:{color:'rgba(139,165,196,.08)'}},y:{ticks:{color:'#8BA5C4',font:{size:10}},grid:{color:'rgba(139,165,196,.08)'}}}};
+  new Chart(document.getElementById('chart-stage'),{type:'bar',data:{labels:STATUS_COLS,datasets:[{data:STATUS_COLS.map(s=>QUOTES.filter(q=>q.status===s).reduce((a,q)=>a+q.value,0)),backgroundColor:STATUS_COLS.map(s=>STATUS_COLOR[s]+'CC'),borderColor:STATUS_COLS.map(s=>STATUS_COLOR[s]),borderWidth:1}]},options:{...gOpts,plugins:{legend:{display:false}},scales:{...gOpts.scales,y:{ticks:{color:'#8BA5C4',font:{size:10},callback:v=>'R'+Math.round(v/1000)+'k'},grid:{color:'rgba(139,165,196,.08)'}}}}});
+  const cc={};QUOTES.forEach(q=>{cc[q.client]=(cc[q.client]||0)+1;});
+  const tc=Object.entries(cc).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  new Chart(document.getElementById('chart-client'),{type:'doughnut',data:{labels:tc.map(x=>x[0]),datasets:[{data:tc.map(x=>x[1]),backgroundColor:C10.map(c=>c+'CC'),borderColor:C10,borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#8BA5C4',font:{size:9},boxWidth:10}}}}});
+  const reps=[...new Set(QUOTES.map(q=>q.rep).filter(Boolean))];
+  const rd=reps.map(r=>{const rq=QUOTES.filter(q=>q.rep===r);return{rep:r,won:rq.filter(q=>q.status==='Won').length,lost:rq.filter(q=>q.status==='Lost').length,total:rq.length};}).filter(x=>x.total>=2).sort((a,b)=>b.total-a.total).slice(0,10);
+  new Chart(document.getElementById('chart-rep'),{type:'bar',data:{labels:rd.map(x=>x.rep),datasets:[{label:'Won',data:rd.map(x=>x.won),backgroundColor:'#2ECC71CC'},{label:'Lost',data:rd.map(x=>x.lost),backgroundColor:'#E74C3CCC'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8BA5C4',font:{size:10}}}},scales:{x:{ticks:{color:'#8BA5C4',font:{size:9}},grid:{color:'rgba(139,165,196,.08)'}},y:{ticks:{color:'#8BA5C4',font:{size:10}},grid:{color:'rgba(139,165,196,.08)'}}}}});
+  const bands={'<500km':0,'500-1000km':0,'1000-1500km':0,'1500-2000km':0,'>2000km':0};
+  QUOTES.forEach(q=>{if(!q.km)return;if(q.km<500)bands['<500km']++;else if(q.km<1000)bands['500-1000km']++;else if(q.km<1500)bands['1000-1500km']++;else if(q.km<2000)bands['1500-2000km']++;else bands['>2000km']++;});
+  new Chart(document.getElementById('chart-km'),{type:'bar',data:{labels:Object.keys(bands),datasets:[{data:Object.values(bands),backgroundColor:['#3498DBCC','#2ECC71CC','#F39C12CC','#E67E22CC','#E74C3CCC'],borderColor:['#3498DB','#2ECC71','#F39C12','#E67E22','#E74C3C'],borderWidth:1}]},options:gOpts});
+  const cv={};QUOTES.forEach(q=>{cv[q.client]=(cv[q.client]||0)+q.value;});
+  const scv=Object.entries(cv).sort((a,b)=>b[1]-a[1]);
+  new Chart(document.getElementById('chart-client-value'),{type:'bar',data:{labels:scv.map(x=>x[0]),datasets:[{data:scv.map(x=>x[1]),backgroundColor:scv.map((_,i)=>C10[i%10]+'BB'),borderColor:scv.map((_,i)=>C10[i%10]),borderWidth:1}]},options:{...gOpts,scales:{x:{ticks:{color:'#8BA5C4',font:{size:9},maxRotation:35},grid:{color:'rgba(139,165,196,.08)'}},y:{ticks:{color:'#8BA5C4',font:{size:10},callback:v=>'R'+Math.round(v/1000)+'k'},grid:{color:'rgba(139,165,196,.08)'}}}}}); 
+}
+
+function switchTab(name){
+  document.querySelectorAll('.nav-tab').forEach((t,i)=>t.classList.toggle('active',['pipeline','analytics','quotes','clarify'][i]===name));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  if(name==='analytics')renderCharts();
+}
+
+populateFilters();
+renderKanban();
+renderTable();
+</script>
+</body>
+</html>
